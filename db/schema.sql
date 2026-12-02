@@ -1,0 +1,126 @@
+CREATE DATABASE IF NOT EXISTS slfms CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE slfms;
+
+CREATE TABLE admin (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  nama VARCHAR(100) NOT NULL,
+  username VARCHAR(40) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  aktif BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE lokasi (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  nama VARCHAR(100) NOT NULL,
+  area VARCHAR(60) NOT NULL
+);
+
+CREATE TABLE laporan (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  kode VARCHAR(20) NOT NULL UNIQUE,
+  jenis ENUM('KEHILANGAN','PENEMUAN') NOT NULL,
+  nama_pihak VARCHAR(100) NOT NULL,
+  identitas_pihak VARCHAR(30) NULL,
+  kontak_pihak VARCHAR(60) NOT NULL,
+  pin_hash VARCHAR(255) NOT NULL,
+  lokasi_id INT NOT NULL,
+  waktu_kejadian DATETIME NOT NULL,
+  status ENUM('OPEN','MATCHED','CLAIMED','CLOSED') NOT NULL DEFAULT 'OPEN',
+  alasan_tutup ENUM('DIKEMBALIKAN','KEDALUWARSA','DIBATALKAN') NULL,
+  percobaan_verifikasi INT NOT NULL DEFAULT 0,
+  terkunci BOOLEAN NOT NULL DEFAULT FALSE,
+  barang_diterima BOOLEAN NOT NULL DEFAULT FALSE,
+  tanggal_terima DATE NULL,
+  batas_simpan DATE NULL,
+  lokasi_simpan VARCHAR(100) NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (lokasi_id) REFERENCES lokasi(id),
+  INDEX idx_laporan_jenis_status (jenis, status)
+);
+
+CREATE TABLE barang (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  laporan_id INT NOT NULL UNIQUE,
+  nama VARCHAR(100) NOT NULL,
+  kategori ENUM('ELEKTRONIK','DOKUMEN','DOMPET_TAS','KUNCI','PAKAIAN','ALAT_TULIS','LAINNYA') NOT NULL,
+  warna ENUM('HITAM','PUTIH','ABU_ABU','MERAH','PINK','BIRU','UNGU','HIJAU','KUNING','ORANYE','COKELAT','LAINNYA') NOT NULL,
+  merek VARCHAR(60),
+  deskripsi TEXT,
+  ciri_khusus TEXT,
+  nomor_seri VARCHAR(60),
+  foto_path VARCHAR(255),
+  FOREIGN KEY (laporan_id) REFERENCES laporan(id) ON DELETE CASCADE
+);
+
+CREATE TABLE pertanyaan_verifikasi (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  laporan_id INT NOT NULL,
+  pertanyaan VARCHAR(255) NOT NULL,
+  jawaban_hash CHAR(64) NOT NULL,
+  FOREIGN KEY (laporan_id) REFERENCES laporan(id) ON DELETE CASCADE
+);
+
+CREATE TABLE pencocokan (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  laporan_hilang_id INT NOT NULL,
+  laporan_temu_id INT NOT NULL,
+  skor DECIMAL(5,2) NOT NULL,
+  skor_kategori DECIMAL(5,2) NOT NULL,
+  skor_warna DECIMAL(5,2) NOT NULL,
+  skor_lokasi DECIMAL(5,2) NOT NULL,
+  skor_waktu DECIMAL(5,2) NOT NULL,
+  status ENUM('KANDIDAT','TERVERIFIKASI','DITOLAK','SELESAI') NOT NULL DEFAULT 'KANDIDAT',
+  asal ENUM('OTOMATIS','PENEMU_ONLINE') NOT NULL DEFAULT 'OTOMATIS',
+  diverifikasi_via ENUM('PENEMU_ONLINE','ADMIN_POS','ADMIN_MANUAL') NULL,
+  catatan VARCHAR(255),
+  diproses_oleh INT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_pasangan (laporan_hilang_id, laporan_temu_id),
+  FOREIGN KEY (laporan_hilang_id) REFERENCES laporan(id),
+  FOREIGN KEY (laporan_temu_id) REFERENCES laporan(id),
+  FOREIGN KEY (diproses_oleh) REFERENCES admin(id)
+);
+
+CREATE TABLE percobaan_verifikasi (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  laporan_hilang_id INT NOT NULL,
+  jalur ENUM('PENEMU_ONLINE','ADMIN_POS','ADMIN_MANUAL') NOT NULL,
+  nama_pelaku VARCHAR(100) NOT NULL,
+  kontak_pelaku VARCHAR(60) NOT NULL,
+  berhasil BOOLEAN NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (laporan_hilang_id) REFERENCES laporan(id)
+);
+
+CREATE TABLE notifikasi (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  laporan_id INT NULL,
+  untuk ENUM('PELAPOR','PENEMU','ADMIN') NOT NULL,
+  tipe ENUM('KECOCOKAN','VERIFIKASI','SERAH_TERIMA','SISTEM') NOT NULL,
+  judul VARCHAR(120) NOT NULL,
+  pesan VARCHAR(500) NOT NULL,
+  dibaca BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (laporan_id) REFERENCES laporan(id) ON DELETE SET NULL
+);
+
+CREATE TABLE log_aktivitas (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  admin_id INT NULL,
+  peran ENUM('PELAPOR','PENEMU','ADMIN','SISTEM') NOT NULL,
+  pelaku VARCHAR(100) NOT NULL,
+  aksi VARCHAR(60) NOT NULL,
+  entitas VARCHAR(40) NOT NULL,
+  entitas_id INT NULL,
+  detail VARCHAR(500),
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (admin_id) REFERENCES admin(id) ON DELETE SET NULL
+);
+
+CREATE TABLE konfigurasi (
+  kunci VARCHAR(50) PRIMARY KEY,
+  nilai VARCHAR(50) NOT NULL,
+  keterangan VARCHAR(150)
+);
