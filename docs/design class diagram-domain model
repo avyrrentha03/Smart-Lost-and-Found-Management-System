@@ -1,0 +1,219 @@
+@startuml
+title Design Class Diagram 1 - Domain Model
+skinparam classAttributeIconSize 0
+
+enum Role {
+  PELAPOR
+  PENEMU
+  ADMIN
+}
+enum KategoriBarang {
+  ELEKTRONIK
+  DOKUMEN
+  DOMPET_TAS
+  KUNCI
+  PAKAIAN
+  ALAT_TULIS
+  LAINNYA
+}
+enum WarnaBarang {
+  HITAM
+  PUTIH
+  ABU_ABU
+  MERAH
+  PINK
+  BIRU
+  UNGU
+  HIJAU
+  KUNING
+  ORANYE
+  COKELAT
+  LAINNYA
+}
+enum StatusLaporan {
+  OPEN
+  MATCHED
+  CLAIMED
+  CLOSED
+}
+enum AlasanTutup {
+  DIKEMBALIKAN
+  KEDALUWARSA
+  DIBATALKAN
+}
+enum StatusPencocokan {
+  KANDIDAT
+  TERVERIFIKASI
+  DITOLAK
+  SELESAI
+}
+enum AsalPencocokan {
+  OTOMATIS
+  PENEMU_ONLINE
+}
+enum JalurVerifikasi {
+  PENEMU_ONLINE
+  ADMIN_POS
+  ADMIN_MANUAL
+}
+enum TargetNotifikasi {
+  PELAPOR
+  PENEMU
+  ADMIN
+}
+enum TipeNotifikasi {
+  KECOCOKAN
+  VERIFIKASI
+  SERAH_TERIMA
+  SISTEM
+}
+
+abstract class Pengguna {
+  -nama: String
+  -kontak: String
+  -identitas: String
+  #Pengguna(nama, kontak, identitas)
+  +{abstract} getRole(): Role
+  +{abstract} getMenuAkses(): List<String>
+}
+class Pelapor
+class Penemu
+class Admin {
+  -id: int
+  -username: String
+  -passwordHash: String
+  -aktif: boolean
+  +cekPassword(plain: String): boolean
+}
+Pengguna <|-- Pelapor
+Pengguna <|-- Penemu
+Pengguna <|-- Admin
+
+abstract class Barang {
+  -id: int
+  -nama: String
+  -kategori: KategoriBarang
+  -warna: WarnaBarang
+  -merek: String
+  -deskripsi: String
+  -ciriKhusus: String
+  -nomorSeri: String
+  -fotoPath: String
+  +{abstract} isBerharga(): boolean
+  +{abstract} getJumlahPertanyaan(): int
+  +salinUntukPenemuan(): Barang
+}
+class BarangElektronik
+class BarangDokumen
+class BarangPribadi
+class BarangUmum
+Barang <|-- BarangElektronik
+Barang <|-- BarangDokumen
+Barang <|-- BarangPribadi
+Barang <|-- BarangUmum
+
+class Lokasi {
+  -id: int
+  -nama: String
+  -area: String
+  +sama(o: Lokasi): boolean
+  +sesamaArea(o: Lokasi): boolean
+}
+
+abstract class Laporan {
+  -id: int
+  -kode: String
+  -pihak: Pengguna
+  -barang: Barang
+  -lokasi: Lokasi
+  -waktuKejadian: LocalDateTime
+  -status: StatusLaporan
+  -alasanTutup: AlasanTutup
+  -pinHash: String
+  -dibuatPada: LocalDateTime
+  +cekPin(pin: String): boolean
+  +ubahStatus(baru: StatusLaporan): void
+  +bisaDiubah(): boolean
+  +{abstract} getJenis(): String
+}
+class LaporanKehilangan {
+  -percobaanVerifikasi: int
+  -terkunci: boolean
+  -pertanyaan: List<PertanyaanVerifikasi>
+  +tambahPercobaan(): void
+  +kunci(): void
+  +tampilanPublik(): Map<String,String>
+}
+class LaporanPenemuan {
+  -barangDiterima: boolean
+  -tanggalTerima: LocalDate
+  -batasSimpan: LocalDate
+  -lokasiSimpan: String
+  +konfirmasiDiterima(tgl: LocalDate, hariSimpan: int): void
+  +sudahKedaluwarsa(hariIni: LocalDate): boolean
+}
+Laporan <|-- LaporanKehilangan
+Laporan <|-- LaporanPenemuan
+
+class PertanyaanVerifikasi {
+  -id: int
+  -pertanyaan: String
+  -jawabanHash: String
+  +cocok(jawaban: String): boolean
+}
+
+class Pencocokan {
+  -id: int
+  -hilang: LaporanKehilangan
+  -temuan: LaporanPenemuan
+  -skor: double
+  -rincian: Map<String,Double>
+  -status: StatusPencocokan
+  -asal: AsalPencocokan
+  -catatan: String
+  +getLabel(): String
+}
+
+class PercobaanVerifikasi {
+  -id: int
+  -laporanHilang: LaporanKehilangan
+  -jalur: JalurVerifikasi
+  -namaPelaku: String
+  -kontakPelaku: String
+  -berhasil: boolean
+  -waktu: LocalDateTime
+}
+
+class Notifikasi {
+  -id: int
+  -laporan: Laporan
+  -untuk: TargetNotifikasi
+  -tipe: TipeNotifikasi
+  -judul: String
+  -pesan: String
+  -dibaca: boolean
+  -waktu: LocalDateTime
+}
+class LogAktivitas {
+  -id: int
+  -admin: Admin
+  -peran: Role
+  -pelaku: String
+  -aksi: String
+  -entitas: String
+  -entitasId: int
+  -detail: String
+  -waktu: LocalDateTime
+}
+
+Laporan *-- "1" Pengguna : pihak (Pelapor/Penemu)
+Laporan *-- "1" Barang : komposisi
+Laporan "*" --> "1" Lokasi
+LaporanKehilangan *-- "2..3" PertanyaanVerifikasi : komposisi
+Pencocokan "*" --> "1" LaporanKehilangan
+Pencocokan "*" --> "1" LaporanPenemuan
+PercobaanVerifikasi "*" --> "1" LaporanKehilangan
+Notifikasi "*" --> "0..1" Laporan
+LogAktivitas "*" --> "0..1" Admin
+Pencocokan "*" --> "0..1" Admin : diproses oleh
+@enduml
