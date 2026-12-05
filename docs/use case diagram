@@ -1,0 +1,52 @@
+@startuml
+title Use Case Diagram SLFMS
+left to right direction
+actor Pelapor
+actor Penemu
+actor Admin
+actor Sistem
+rectangle "SLFMS" {
+  usecase "Login Admin" as UC01
+  usecase "Buat Laporan Kehilangan" as UC02
+  usecase "Lihat Beranda Laporan Kehilangan" as UC03
+  usecase "Verifikasi Barang terhadap Laporan" as UC04
+  usecase "Buat Laporan Penemuan Baru" as UC05
+  usecase "Cek Status & Kelola Laporan (kode+PIN)" as UC06
+  usecase "Lihat Notifikasi" as UC07
+  usecase "Konfirmasi Penerimaan Barang" as UC08
+  usecase "Verifikasi di Pos / Manual" as UC09
+  usecase "Serah Terima & Tutup Laporan" as UC10
+  usecase "Lihat Riwayat/Log" as UC11
+  usecase "Ekspor Laporan" as UC12
+  usecase "Atur Konfigurasi & Akun Admin" as UC13
+  usecase "Jalankan Pencocokan Otomatis" as UC14
+  usecase "Proses Kedaluwarsa" as UC15
+  usecase "Lihat Semua Laporan" as UC16
+}
+Pelapor --> UC02
+Pelapor --> UC06
+Pelapor --> UC07
+Penemu --> UC03
+Penemu --> UC04
+Penemu --> UC05
+Penemu --> UC06
+Penemu --> UC07
+Admin --> UC01
+Admin --> UC08
+Admin --> UC09
+Admin --> UC10
+Admin --> UC11
+Admin --> UC12
+Admin --> UC13
+Admin --> UC16
+Admin --> UC07
+Sistem --> UC14
+Sistem --> UC15
+UC02 ..> UC14 : <<include>>
+UC05 ..> UC14 : <<include>>
+UC08 ..> UC14 : <<include>>
+UC14 ..> UC07 : <<include>>
+UC04 ..> UC03 : <<include>>
+UC09 ..> UC04 : <<extend>>
+UC10 ..> UC09 : <<include>>
+@enduml
