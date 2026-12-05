@@ -1,0 +1,51 @@
+@startuml
+title SD-02 Penemu Memverifikasi Barang dari Beranda Laporan Kehilangan
+actor Penemu
+participant BerandaPenemu as BP
+participant DialogVerifikasi as DV
+participant LaporanService as LS
+participant VerifikasiService as VS
+participant VerifikasiFactory as VF
+participant "VerifikasiStrategy" as ST
+participant PercobaanRepository as PCR
+participant LaporanRepository as LR
+participant NotifikasiService as NS
+participant LogService as LG
+
+Penemu -> BP : tekan "Saya Menemukan Barang"
+BP -> LS : daftarPublikKehilangan(filter)
+LS --> BP : daftar (data publik saja)
+Penemu -> BP : pilih laporan, "Ini Barang yang Saya Temukan"
+BP -> DV : buka dialog
+DV -> VS : ambilPertanyaan(kodeHilang)
+VS --> DV : pertanyaan (2 atau 3)
+Penemu -> DV : isi nama, kontak, lokasi/waktu ditemukan, jawaban
+DV -> VS : verifikasiPenemu(kode, dataPenemu, jawaban)
+VS -> LR : ambil laporan kehilangan
+alt laporan terkunci
+  VS --> DV : BatasPercobaanException
+else boleh diverifikasi
+  VS -> VF : untuk(barang)
+  VF --> VS : VerifikasiStandar / VerifikasiKetat
+  VS -> ST : verifikasi(pertanyaan, jawaban)
+  ST --> VS : HasilVerifikasi
+  VS -> PCR : simpan(percobaan)
+  alt semua benar
+    VS -> LR : simpan(laporan penemuan, barang disalin)
+    VS -> LR : status kedua laporan -> CLAIMED
+    VS -> VS : simpan pencocokan TERVERIFIKASI (asal PENEMU_ONLINE)
+    VS -> NS : kirim(PELAPOR, PENEMU, ADMIN)
+    VS -> LG : catat("VERIFIKASI_BERHASIL")
+    VS --> DV : sukses + kode/PIN penemuan
+  else ada yang salah
+    VS -> LR : percobaan++
+    alt percobaan >= maks
+      VS -> LR : terkunci = true
+      VS -> NS : kirim(ADMIN)
+      VS --> DV : BatasPercobaanException
+    else masih ada sisa
+      VS --> DV : gagal, sisa percobaan n
+    end
+  end
+end
+@enduml
