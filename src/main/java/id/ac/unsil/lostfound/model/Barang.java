@@ -7,10 +7,10 @@ public abstract class Barang {
     private final KategoriBarang kategori;
     private final WarnaBarang warna;
     private final String merek;
-    private final String deskripsi;     // PUBLIK
-    private final String ciriKhusus;    // PRIVAT
-    private final String nomorSeri;     // PRIVAT
-    private final String fotoPath;      // PRIVAT
+    private final String deskripsi;    
+    private final String ciriKhusus;   
+    private final String nomorSeri;    
+    private final String fotoPath;     
 
     protected Barang(int id, String nama, KategoriBarang kategori, WarnaBarang warna, String merek,
                      String deskripsi, String ciriKhusus, String nomorSeri, String fotoPath) {
