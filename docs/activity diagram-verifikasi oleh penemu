@@ -1,0 +1,44 @@
+@startuml
+title AD-02 Verifikasi oleh Penemu sampai Serah Terima
+|Penemu|
+start
+:Pilih laporan di beranda;
+:Tekan "Ini Barang yang Saya Temukan";
+:Isi nama, kontak, lokasi dan waktu ditemukan;
+|Sistem|
+if (Laporan terkunci?) then (ya)
+  :Tolak, arahkan ke admin;
+  stop
+endif
+|Penemu|
+repeat
+  :Jawab pertanyaan verifikasi;
+  |Sistem|
+  :Bandingkan hash jawaban;
+  if (Semua benar?) then (ya)
+    :Catat berhasil;
+  else (tidak)
+    :Catat gagal, percobaan = percobaan + 1;
+  endif
+  |Penemu|
+repeat while (Gagal dan percobaan < maks?) is (ya) not (selesai)
+|Sistem|
+if (Berhasil?) then (ya)
+  :Buat laporan penemuan, pencocokan TERVERIFIKASI;
+  :Status kedua laporan CLAIMED, kirim notifikasi;
+else (tidak)
+  :Kunci verifikasi online, notifikasi admin;
+  stop
+endif
+|Admin|
+:Konfirmasi penerimaan fisik barang;
+:Periksa identitas, bukti, dan PIN pelapor;
+if (PIN benar dan prasyarat terpenuhi?) then (ya)
+  |Sistem|
+  :Pencocokan SELESAI, laporan CLOSED (DIKEMBALIKAN);
+else (tidak)
+  |Admin|
+  :Tolak serah terima, laporan kembali MATCHED/OPEN;
+endif
+stop
+@enduml
