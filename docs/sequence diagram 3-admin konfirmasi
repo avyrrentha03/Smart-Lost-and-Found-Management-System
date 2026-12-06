@@ -1,0 +1,31 @@
+@startuml
+title SD-03 Admin Konfirmasi Penerimaan dan Serah Terima
+actor Admin
+participant AdminFrame as UI
+participant LaporanService as LS
+participant SerahTerimaService as ST
+participant PencocokanRepository as PR
+participant LaporanRepository as LR
+participant NotifikasiService as NS
+participant LogService as LG
+
+Admin -> UI : pilih laporan penemuan, "Konfirmasi Penerimaan"
+UI -> LS : konfirmasiPenerimaan(id, admin)
+LS -> LR : update(barangDiterima, batasSimpan)
+LS -> LG : catat("TERIMA_BARANG")
+
+Admin -> UI : pilih pencocokan TERVERIFIKASI, isi PIN pelapor, centang identitas/bukti
+UI -> ST : selesaikan(pencocokanId, admin, pin, buktiDiperiksa, catatan)
+ST -> PR : ambil pencocokan
+ST -> ST : cek barangDiterima, status, buktiDiperiksa
+ST -> LR : ambil laporan kehilangan
+alt PIN salah / prasyarat tidak terpenuhi
+  ST --> UI : AutentikasiException / AturanBisnisException
+else valid
+  ST -> PR : status SELESAI
+  ST -> LR : kedua laporan -> CLOSED (DIKEMBALIKAN)
+  ST -> NS : kirim(PELAPOR, PENEMU)
+  ST -> LG : catat("SERAH_TERIMA")
+  ST --> UI : sukses
+end
+@enduml
