@@ -1,0 +1,66 @@
+@startuml
+title Diagram Arsitektur Berlapis SLFMS
+skinparam componentStyle rectangle
+package "Presentation (ui)" {
+  [BerandaUtama]
+  [FormLaporanKehilangan]
+  [BerandaPenemu]
+  [DialogVerifikasi]
+  [FormPenemuanBaru]
+  [CekStatusPanel]
+  [LoginAdmin]
+  [AdminFrame]
+}
+package "Service" {
+  [AuthService]
+  [LaporanService]
+  [MatchingService]
+  [VerifikasiService]
+  [SerahTerimaService]
+  [NotifikasiService]
+  [LogService]
+  [EksporService]
+}
+package "Repository" {
+  [AdminRepository]
+  [LaporanRepository]
+  [PencocokanRepository]
+  [PercobaanRepository]
+  [NotifikasiRepository]
+  [LogRepository]
+  [KonfigurasiRepository]
+}
+package "Domain (model)" {
+  [Pengguna / Laporan / Barang / Pencocokan ...]
+}
+database "MySQL" as DB
+[BerandaUtama] --> [FormLaporanKehilangan]
+[BerandaUtama] --> [BerandaPenemu]
+[BerandaUtama] --> [CekStatusPanel]
+[BerandaUtama] --> [LoginAdmin]
+[LoginAdmin] --> [AuthService]
+[FormLaporanKehilangan] --> [LaporanService]
+[FormPenemuanBaru] --> [LaporanService]
+[CekStatusPanel] --> [LaporanService]
+[BerandaPenemu] --> [LaporanService]
+[DialogVerifikasi] --> [VerifikasiService]
+[AdminFrame] --> [SerahTerimaService]
+[AdminFrame] --> [VerifikasiService]
+[AdminFrame] --> [EksporService]
+[LaporanService] --> [MatchingService]
+[MatchingService] --> [NotifikasiService]
+[VerifikasiService] --> [NotifikasiService]
+[SerahTerimaService] --> [NotifikasiService]
+[LaporanService] --> [LogService]
+[VerifikasiService] --> [LogService]
+[LaporanService] --> [LaporanRepository]
+[MatchingService] --> [PencocokanRepository]
+[VerifikasiService] --> [PercobaanRepository]
+[NotifikasiService] --> [NotifikasiRepository]
+[AuthService] --> [AdminRepository]
+[LaporanRepository] --> DB
+[PencocokanRepository] --> DB
+[PercobaanRepository] --> DB
+[NotifikasiRepository] --> DB
+[AdminRepository] --> DB
+@enduml
