@@ -1,0 +1,37 @@
+@startuml
+title SD-01 Pelapor Membuat Laporan Kehilangan dan Pencocokan Otomatis
+actor Pelapor
+participant BerandaUtama as BU
+participant FormLaporanKehilangan as UI
+participant LaporanService as LS
+participant LaporanRepository as LR
+participant MatchingService as MS
+participant MatchingEngine as ME
+participant PencocokanRepository as PR
+participant NotifikasiService as NS
+participant LogService as LG
+
+Pelapor -> BU : tekan "Saya Kehilangan Barang"
+BU -> UI : tampilkan form (tanpa login)
+Pelapor -> UI : isi data diri, barang, lokasi, waktu, pertanyaan rahasia
+UI -> LS : buatKehilangan(data)
+LS -> LS : validasi(data) + hash jawaban, generate kode & PIN
+LS -> LR : simpan(laporanKehilangan)
+LR --> LS : laporan (OPEN)
+LS -> LG : catat("BUAT_KEHILANGAN")
+LS -> MS : jalankanUntuk(laporan)
+MS -> LR : ambil penemuan diterima (OPEN/MATCHED)
+loop setiap laporan penemuan
+  MS -> ME : hitung(hilang, temuan)
+  ME --> MS : HasilCocok(skor, rincian)
+end
+alt skor >= ambang
+  MS -> PR : simpan(pencocokan KANDIDAT)
+  MS -> LR : ubahStatus(hilang -> MATCHED)
+  MS -> NS : kirim(PELAPOR dan ADMIN)
+else skor < ambang
+  MS -> MS : abaikan
+end
+LS --> UI : HasilBuat(kode, PIN, jumlahKandidat)
+UI --> Pelapor : tampilkan kode + PIN (catat!)
+@enduml
